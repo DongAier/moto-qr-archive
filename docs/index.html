@@ -268,11 +268,10 @@
       const text = document.getElementById(`txt-${bikeId}`).value.trim();
       const nextDate = document.getElementById(`next-${bikeId}`).value;
       const caution = document.getElementById(`caut-${bikeId}`).value.trim();
-      if (!text) return alert('请填写本次保养内容');
-
       const tags = Array.from(document.querySelectorAll(`input[name="tag-${bikeId}"]:checked`)).map((x) => x.value);
       const fileInput = document.getElementById(`file-${bikeId}`);
       const img = await compressImageClient(fileInput.files && fileInput.files[0]);
+      if (!text && !tags.length && !img) return alert('请至少填写文字、勾选项目或上传一张照片');
 
       if (nextDate) bike.nextDate = nextDate;
       if (caution) bike.caution = caution;
@@ -334,7 +333,7 @@
                 <div style="margin:5px 0;display:flex;flex-wrap:wrap;gap:4px;">
                   ${(r.tags || []).map((t) => `<span class="badge b-blue">✓ ${escapeHtml(t)}</span>`).join('')}
                 </div>
-                <div style="font-size:13.5px;white-space:pre-wrap;">${escapeHtml(r.text)}</div>
+                ${r.text ? `<div style="font-size:13.5px;white-space:pre-wrap;">${escapeHtml(r.text)}</div>` : ''}
                 ${r.img ? `<img class="rec-img" src="${r.img}" />` : ''}
               </div>
             `).join('')}

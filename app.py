@@ -417,7 +417,9 @@ DEVICE_HTML = """<!DOCTYPE html><html><head>""" + COMMON_HEAD + """
           </div>
         {% endif %}
 
-        <div style="font-size:14px;white-space:pre-wrap;margin-top:6px;">{{ r.content }}</div>
+        {% if r.content %}
+          <div style="font-size:14px;white-space:pre-wrap;margin-top:6px;">{{ r.content }}</div>
+        {% endif %}
         {% if r.image_path %}
           <img class="record-img" src="/{{ r.image_path.lstrip('/') }}" loading="lazy">
         {% endif %}
@@ -430,7 +432,7 @@ DEVICE_HTML = """<!DOCTYPE html><html><head>""" + COMMON_HEAD + """
               <input class="input" name="mileage" value="{{ r.mileage or '' }}" placeholder="里程（如 12500 km）">
               <input class="input" name="items_done" value="{{ r.items_done or '' }}" placeholder="动过项目（逗号分隔）">
             </div>
-            <textarea name="content" required>{{ r.content }}</textarea>
+            <textarea name="content" placeholder="可选填说明">{{ r.content }}</textarea>
             <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end;">
               <button class="btn btn-gray btn-sm" type="button" onclick="toggleEditBox('edit-box-{{ r.id }}')">取消</button>
               <button class="btn btn-blue btn-sm" type="submit">保存修改（将记录变更时间）</button>
@@ -470,7 +472,7 @@ DEVICE_HTML = """<!DOCTYPE html><html><head>""" + COMMON_HEAD + """
             <label class="chip-label"><input type="checkbox" name="items_done" value="{{ item }}"> {{ item }}</label>
           {% endfor %}
         </div>
-        <textarea name="content" placeholder="详细说明动了什么、换了什么配件、下次重点复查什么..." required></textarea>
+        <textarea name="content" placeholder="可选填：详细说明动了什么、换了什么配件（也可直接只传照片或勾选上方项目）..."></textarea>
         <div style="margin:10px 0 12px;font-size:13px;">
           <label><b>📸 现场拍照上传（自动高画质轻压缩）：</b></label><br>
           <input type="file" name="photo" accept="image/*" style="margin-top:6px;">
@@ -704,6 +706,10 @@ def add_record(device_id):
 
     file = request.files.get("photo")
     image_rel = save_compressed_image(file, app.config["UPLOAD_FOLDER"], device_id) if (file and file.filename) else None
+
+    if not content and not items_str and not image_rel:
+        flash("请至少填写说明、勾选项目或上传一张照片")
+        return redirect(url_for("view_device", device_id=device_id, key=url_key))
 
     new_rec = MaintenanceRecord(
         device_id=device_id,
