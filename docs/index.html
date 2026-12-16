@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MotoNotes · 扫码即用机车保养笔记本（免注册）</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --blue: #1a73e8;
+      --green: #0d904f;
+      --red: #d93025;
+      --amber: #e37400;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px; }
+    .topbar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .wrap { max-width: 780px; margin: 14px auto; padding: 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+    .banner { background: linear-gradient(135deg, #e8f0fe, #f0f9ff); border: 1px solid #b4cef9; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn { border: 1px solid #d1d5db; background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .input, textarea { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; outline: none; margin-bottom: 8px; }
+    .input:focus, textarea:focus { border-color: var(--blue); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .b-blue { background: #e8f0fe; color: var(--blue); }
+    .b-green { background: #e6f4ea; color: var(--green); }
+    .b-amber { background: #fef7e0; color: var(--amber); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #f3f4f6; border: 1px solid #e5e7eb; font-size: 12px; cursor: pointer; }
+    .rec-img { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 8px; border: 1px solid var(--border); display: block; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="font-weight:700;font-size:15px;">🏍️ MotoNotes <span id="mode-tag" class="badge b-amber">模板预览</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-sm" onclick="openQrModal()">📱 分享二维码</button>
+      <button class="btn btn-sm" onclick="openSyncModal()">☁️ 备份 / GitHub 同步</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="clone-banner" class="banner">
+      <div style="font-size:13px;">
+        <b>👋 免注册直接使用：</b>当前正在浏览公共示例模板。点击右侧按钮即可把笔记本复制到你手机本地，<b>无需注册、永久免费、照片和记录全存在自己手机里</b>。
+      </div>
+      <button class="btn btn-blue" onclick="cloneToLocal()">📋 复制为我的本地笔记</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="margin:0;">📋 我的车辆与维修笔记</h3>
+        <input id="search-input" class="input" style="max-width:240px;margin:0;" placeholder="搜索车型、项目或备注..." oninput="renderList()" />
+      </div>
+
+      <div id="add-order-box" style="display:none;background:#f9fafb;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
+        <div class="grid-2">
+          <input id="new-bike-title" class="input" placeholder="新增车辆名称（如 本田 CB400X）" style="margin:0;" />
+          <button class="btn btn-green" onclick="addBike()">＋ 新建车辆档案</button>
+        </div>
+      </div>
+
+      <div id="bikes-list"></div>
+    </div>
+  </main>
+
+  <!-- 分享二维码弹窗 -->
+  <div id="qr-modal" class="modal-bg">
+    <div class="modal" style="text-align:center;">
+      <h3 style="margin-top:0;">📱 扫码打开本笔记本</h3>
+      <div id="qr-box" style="display:inline-block;padding:10px;border:1px solid #eee;border-radius:10px;background:#fff;"></div>
+      <p id="qr-link" style="font-size:12px;color:var(--muted);word-break:break-all;"></p>
+      <button class="btn btn-blue" onclick="closeModal('qr-modal')">关闭</button>
+    </div>
+  </div>
+
+  <!-- 备份与 GitHub 同步弹窗 -->
+  <div id="sync-modal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin-top:0;">☁️ 数据备份 & GitHub 云同步（可选）</h3>
+      <p style="font-size:12.5px;color:var(--muted);">
+        日常数据已保存在当前浏览器 IndexedDB 中。建议定期导出备份；如果你 Fork 了 GitHub 仓库，也可填入 Token 把笔记同步到你自己的仓库。
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button class="btn btn-sm btn-blue" onclick="exportJson()">📤 导出 JSON 备份</button>
+        <label class="btn btn-sm" style="cursor:pointer;">📥 导入备份 <input type="file" accept=".json" style="display:none;" onchange="importJson(this)" /></label>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px;">GitHub 仓库云同步（高级用户可选）</div>
+      <input id="gh-repo" class="input" placeholder="你的仓库（格式: 用户名/moto-qr-archive）" />
+      <input id="gh-token" class="input" type="password" placeholder="GitHub Personal Access Token (repo 权限)" />
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-green" onclick="pushToGitHub()">⬆ 上传同步到我的 GitHub</button>
+        <button class="btn btn-sm" onclick="closeModal('sync-modal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'moto_notes_local_db';
+    const STORE = 'app_state';
+    const PRESET_TAGS = ['换机油', '换机滤', '刹车片', '链条调整', '火花塞', '轮胎', '前叉油封', '防冻液'];
+    const TEMPLATE_DATA = {
+      cloned: false,
+      bikes: [
+        {
+          id: 'demo-1',
+          title: '示例车辆 · 仿赛/ADV 保养档案',
+          nextDate: '2027-03-01',
+          caution: '前叉减震已复查无渗油；放油螺丝扭矩 20 N·m 切勿过力。',
+          records: [
+            {
+              id: 'r-1',
+              date: '2026-12-15',
+              mileage: '12,000 km',
+              tags: ['换机油', '换机滤', '链条调整'],
+              text: '更换全合成机油 10W-40，链条清洗上油并调整松紧度至 30mm。',
+              img: ''
+            }
+          ]
+        }
+      ]
+    };
+
+    let state = structuredClone(TEMPLATE_DATA);
+
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadState() {
+      const db = await openDb();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).get('state');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveState() {
+      const db = await openDb();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(state, 'state');
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    async function cloneToLocal() {
+      state.cloned = true;
+      await saveState();
+      updateModeUi();
+      renderList();
+      alert('已复制为你的手机本地独立笔记本！现在可以直接新增车型和保养记录了。');
+    }
+
+    function updateModeUi() {
+      const tag = document.getElementById('mode-tag');
+      const banner = document.getElementById('clone-banner');
+      const addBox = document.getElementById('add-order-box');
+      if (state.cloned) {
+        tag.textContent = '我的本地笔记本（可编辑）';
+        tag.className = 'badge b-green';
+        banner.style.display = 'none';
+        addBox.style.display = 'block';
+      } else {
+        tag.textContent = '模板预览（点复制即可编辑）';
+        tag.className = 'badge b-amber';
+        banner.style.display = 'flex';
+        addBox.style.display = 'none';
+      }
+    }
+
+    async function addBike() {
+      const title = document.getElementById('new-bike-title').value.trim();
+      if (!title) return;
+      state.bikes.unshift({
+        id: 'b-' + Date.now(),
+        title,
+        nextDate: '',
+        caution: '',
+        records: []
+      });
+      document.getElementById('new-bike-title').value = '';
+      await saveState();
+      renderList();
+    }
+
+    async function deleteBike(bikeId) {
+      if (!confirm('确定删除这台车的所有记录吗？')) return;
+      state.bikes = state.bikes.filter((b) => b.id !== bikeId);
+      await saveState();
+      renderList();
+    }
+
+    function compressImageClient(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSide = 1600;
+            let { width, height } = img;
+            if (Math.max(width, height) > maxSide) {
+              const scale = maxSide / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addRecord(bikeId) {
+      const bike = state.bikes.find((b) => b.id === bikeId);
+      if (!bike) return;
+      const mileage = document.getElementById(`mil-${bikeId}`).value.trim();
+      const text = document.getElementById(`txt-${bikeId}`).value.trim();
+      const nextDate = document.getElementById(`next-${bikeId}`).value;
+      const caution = document.getElementById(`caut-${bikeId}`).value.trim();
+      if (!text) return alert('请填写本次保养内容');
+
+      const tags = Array.from(document.querySelectorAll(`input[name="tag-${bikeId}"]:checked`)).map((x) => x.value);
+      const fileInput = document.getElementById(`file-${bikeId}`);
+      const img = await compressImageClient(fileInput.files && fileInput.files[0]);
+
+      if (nextDate) bike.nextDate = nextDate;
+      if (caution) bike.caution = caution;
+      bike.records.unshift({
+        id: 'r-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        mileage,
+        tags,
+        text,
+        img
+      });
+      await saveState();
+      renderList();
+    }
+
+    async function deleteRecord(bikeId, recId) {
+      const bike = state.bikes.find((b) => b.id === bikeId);
+      if (!bike) return;
+      bike.records = bike.records.filter((r) => r.id !== recId);
+      await saveState();
+      renderList();
+    }
+
+    function renderList() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const box = document.getElementById('bikes-list');
+      const filtered = state.bikes.filter((b) => {
+        if (!q) return true;
+        const text = b.title + ' ' + b.caution + ' ' + b.records.map((r) => r.text + ' ' + r.tags.join(' ')).join(' ');
+        return text.toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:24px 0;">暂无匹配记录</p>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map((b) => `
+        <div class="card" style="background:#fafbfd;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <b style="font-size:15px;">${escapeHtml(b.title)}</b>
+              ${b.nextDate ? `<span class="badge b-blue" style="margin-left:6px;">下次保养: ${escapeHtml(b.nextDate)}</span>` : ''}
+            </div>
+            ${state.cloned ? `<button class="btn btn-red btn-sm" onclick="deleteBike('${b.id}')">删车</button>` : ''}
+          </div>
+          ${b.caution ? `<div style="margin-top:8px;padding:8px 10px;background:#fff8e6;border:1px solid #f6d58e;border-radius:8px;font-size:12.5px;">⚠️ <b>注意事项：</b>${escapeHtml(b.caution)}</div>` : ''}
+
+          <div style="margin-top:10px;">
+            ${b.records.map((r) => `
+              <div style="border-top:1px solid var(--border);padding:10px 0;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+                  <span>📅 ${escapeHtml(r.date)} ${r.mileage ? `· 🛣️ ${escapeHtml(r.mileage)}` : ''}</span>
+                  ${state.cloned ? `<button class="btn btn-sm" onclick="deleteRecord('${b.id}','${r.id}')">删除</button>` : ''}
+                </div>
+                <div style="margin:5px 0;display:flex;flex-wrap:wrap;gap:4px;">
+                  ${(r.tags || []).map((t) => `<span class="badge b-blue">✓ ${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <div style="font-size:13.5px;white-space:pre-wrap;">${escapeHtml(r.text)}</div>
+                ${r.img ? `<img class="rec-img" src="${r.img}" />` : ''}
+              </div>
+            `).join('')}
+          </div>
+
+          ${state.cloned ? `
+            <details style="margin-top:8px;">
+              <summary style="cursor:pointer;color:var(--blue);font-size:13px;font-weight:600;">＋ 登记新保养记录</summary>
+              <div style="margin-top:10px;background:#fff;padding:12px;border:1px solid var(--border);border-radius:10px;">
+                <div class="grid-2">
+                  <input id="mil-${b.id}" class="input" placeholder="本次里程（如 15000 km）" />
+                  <input id="next-${b.id}" class="input" type="date" value="${escapeHtml(b.nextDate || '')}" title="更新下次保养日期" />
+                </div>
+                <input id="caut-${b.id}" class="input" placeholder="更新注意事项（留空保留原内容）" />
+                <div class="chips">
+                  ${PRESET_TAGS.map((t) => `<label class="chip"><input type="checkbox" name="tag-${b.id}" value="${t}"> ${t}</label>`).join('')}
+                </div>
+                <textarea id="txt-${b.id}" placeholder="填写本次换了什么配件、动了哪里..." rows="3"></textarea>
+                <input id="file-${b.id}" type="file" accept="image/*" style="margin-bottom:10px;font-size:13px;" />
+                <button class="btn btn-green btn-sm" onclick="addRecord('${b.id}')">保存记录到本地</button>
+              </div>
+            </details>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function openQrModal() {
+      const url = window.location.href;
+      document.getElementById('qr-link').textContent = url;
+      const box = document.getElementById('qr-box');
+      box.innerHTML = '';
+      if (typeof QRCode !== 'undefined') new QRCode(box, { text: url, width: 180, height: 180 });
+      document.getElementById('qr-modal').style.display = 'flex';
+    }
+
+    function openSyncModal() {
+      document.getElementById('gh-repo').value = localStorage.getItem('moto_gh_repo') || '';
+      document.getElementById('gh-token').value = localStorage.getItem('moto_gh_token') || '';
+      document.getElementById('sync-modal').style.display = 'flex';
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `moto_notes_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJson(input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.bikes) throw new Error('格式不正确');
+          state = { cloned: true, bikes: parsed.bikes };
+          await saveState();
+          updateModeUi();
+          renderList();
+          closeModal('sync-modal');
+          alert('导入备份成功！');
+        } catch (err) {
+          alert('导入失败: ' + err.message);
+        }
+      };
+      r.readAsText(f);
+    }
+
+    async function pushToGitHub() {
+      const repo = document.getElementById('gh-repo').value.trim();
+      const token = document.getElementById('gh-token').value.trim();
+      if (!repo || !token) return alert('请填写仓库名和 GitHub Token');
+      localStorage.setItem('moto_gh_repo', repo);
+      localStorage.setItem('moto_gh_token', token);
+
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/data/notes.json`;
+      const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+      let sha = undefined;
+      try {
+        const getRes = await fetch(apiUrl, { headers });
+        if (getRes.ok) sha = (await getRes.json()).sha;
+      } catch (_) {}
+
+      const bytes = new TextEncoder().encode(JSON.stringify(state, null, 2));
+      const b64 = btoa(String.fromCharCode(...bytes));
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'sync moto notes from mobile', content: b64, sha })
+      });
+      if (putRes.ok) alert('已成功云同步到你的 GitHub 仓库！');
+      else alert('同步失败: ' + (await putRes.text()));
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    (async () => {
+      const saved = await loadState();
+      if (saved && saved.bikes) state = saved;
+      updateModeUi();
+      renderList();
+    })();
+  </script>
+</body>
+</html>

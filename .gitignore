@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+instance/
+static/uploads/
+*.db
+*.log
+.DS_Store
