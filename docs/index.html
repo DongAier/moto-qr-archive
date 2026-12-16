@@ -23,7 +23,7 @@
     .wrap { max-width: 780px; margin: 14px auto; padding: 0 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
     .banner { background: linear-gradient(135deg, #e8f0fe, #f0f9ff); border: 1px solid #b4cef9; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .btn { border: 1px solid #d1d5db; background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn { border: 1px solid #d1d5db; background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
     .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
     .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
     .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
@@ -39,51 +39,63 @@
     .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #f3f4f6; border: 1px solid #e5e7eb; font-size: 12px; cursor: pointer; }
     .rec-img { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 8px; border: 1px solid var(--border); display: block; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+    .modal { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+    .tip-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #4b5563; text-align: left; margin-bottom: 12px; }
     @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div style="font-weight:700;font-size:15px;">🏍️ MotoNotes <span id="mode-tag" class="badge b-amber">模板预览</span></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button class="btn btn-sm" onclick="openQrModal()">📱 分享二维码</button>
+    <div id="topbar-actions" style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-blue" onclick="openToolShareModal()">🚀 分享工具（让别人建库）</button>
       <button class="btn btn-sm" onclick="openSyncModal()">☁️ 备份 / GitHub 同步</button>
     </div>
   </header>
 
   <main class="wrap">
-    <div id="clone-banner" class="banner">
-      <div style="font-size:13px;">
-        <b>👋 免注册直接使用：</b>当前正在浏览公共示例模板。点击右侧按钮即可把笔记本复制到你手机本地，<b>无需注册、永久免费、照片和记录全存在自己手机里</b>。
-      </div>
-      <button class="btn btn-blue" onclick="cloneToLocal()">📋 复制为我的本地笔记</button>
-    </div>
+    <!-- 单车只读档案接收视图（扫 #card= 二维码进入） -->
+    <div id="shared-card-view" style="display:none;"></div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <h3 style="margin:0;">📋 我的车辆与维修笔记</h3>
-        <input id="search-input" class="input" style="max-width:240px;margin:0;" placeholder="搜索车型、项目或备注..." oninput="renderList()" />
-      </div>
-
-      <div id="add-order-box" style="display:none;background:#f9fafb;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
-        <div class="grid-2">
-          <input id="new-bike-title" class="input" placeholder="新增车辆名称（如 本田 CB400X）" style="margin:0;" />
-          <button class="btn btn-green" onclick="addBike()">＋ 新建车辆档案</button>
+    <!-- 主笔记本视图 -->
+    <div id="main-notebook-view">
+      <div id="clone-banner" class="banner">
+        <div style="font-size:13px;">
+          <b>👋 免注册直接使用：</b>当前正在浏览公共示例模板。点击右侧按钮即可把笔记本复制到你手机本地，<b>无需注册、永久免费、数据只存在你自己手机里</b>（你分享工具网址给别人时，对方看到的也是空白模板，不会看到你的个人记录）。
         </div>
+        <button class="btn btn-blue" onclick="cloneToLocal()">📋 复制为我的本地笔记</button>
       </div>
 
-      <div id="bikes-list"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">📋 我的车辆与维修笔记</h3>
+          <input id="search-input" class="input" style="max-width:240px;margin:0;" placeholder="搜索车型、项目或备注..." oninput="renderList()" />
+        </div>
+
+        <div id="add-order-box" style="display:none;background:#f9fafb;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
+          <div class="grid-2">
+            <input id="new-bike-title" class="input" placeholder="新增车辆名称（如 本田 CB400X）" style="margin:0;" />
+            <button class="btn btn-green" onclick="addBike()">＋ 新建车辆档案</button>
+          </div>
+        </div>
+
+        <div id="bikes-list"></div>
+      </div>
     </div>
   </main>
 
-  <!-- 分享二维码弹窗 -->
+  <!-- 分享弹窗（明确区分：1. 让别人建库 vs 2. 传输单车笔记） -->
   <div id="qr-modal" class="modal-bg">
     <div class="modal" style="text-align:center;">
-      <h3 style="margin-top:0;">📱 扫码打开本笔记本</h3>
+      <h3 id="qr-modal-title" style="margin-top:0;">分享二维码</h3>
+      <div id="qr-modal-tip" class="tip-box"></div>
       <div id="qr-box" style="display:inline-block;padding:10px;border:1px solid #eee;border-radius:10px;background:#fff;"></div>
-      <p id="qr-link" style="font-size:12px;color:var(--muted);word-break:break-all;"></p>
-      <button class="btn btn-blue" onclick="closeModal('qr-modal')">关闭</button>
+      <p id="qr-link" style="font-size:11.5px;color:var(--muted);word-break:break-all;margin:8px 0;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-green" onclick="copyShareUrl()">📋 复制链接</button>
+        <a id="qr-repo-btn" class="btn btn-sm btn-blue" href="https://github.com/DongAier/moto-qr-archive" target="_blank" style="display:none;">去 GitHub Fork 建库 →</a>
+        <button class="btn btn-sm" onclick="closeModal('qr-modal')">关闭</button>
+      </div>
     </div>
   </div>
 
@@ -92,7 +104,7 @@
     <div class="modal">
       <h3 style="margin-top:0;">☁️ 数据备份 & GitHub 云同步（可选）</h3>
       <p style="font-size:12.5px;color:var(--muted);">
-        日常数据已保存在当前浏览器 IndexedDB 中。建议定期导出备份；如果你 Fork 了 GitHub 仓库，也可填入 Token 把笔记同步到你自己的仓库。
+        日常数据保存在当前浏览器 IndexedDB 中。建议定期导出备份；如果你 Fork 了 GitHub 仓库，也可填入 Token 把笔记同步到你自己的仓库。
       </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
         <button class="btn btn-sm btn-blue" onclick="exportJson()">📤 导出 JSON 备份</button>
@@ -136,6 +148,23 @@
     };
 
     let state = structuredClone(TEMPLATE_DATA);
+    let currentShareUrl = '';
+
+    function b64UrlEncode(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function b64UrlDecode(str) {
+      const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
 
     function openDb() {
       return new Promise((resolve, reject) => {
@@ -170,7 +199,7 @@
       await saveState();
       updateModeUi();
       renderList();
-      alert('已复制为你的手机本地独立笔记本！现在可以直接新增车型和保养记录了。');
+      alert('已复制为你的手机本地独立笔记本！数据仅保存在你的本机，后续你把网址发给别人时不会泄露你的记录。');
     }
 
     function updateModeUi() {
@@ -193,13 +222,7 @@
     async function addBike() {
       const title = document.getElementById('new-bike-title').value.trim();
       if (!title) return;
-      state.bikes.unshift({
-        id: 'b-' + Date.now(),
-        title,
-        nextDate: '',
-        caution: '',
-        records: []
-      });
+      state.bikes.unshift({ id: 'b-' + Date.now(), title, nextDate: '', caution: '', records: [] });
       document.getElementById('new-bike-title').value = '';
       await saveState();
       renderList();
@@ -294,7 +317,10 @@
               <b style="font-size:15px;">${escapeHtml(b.title)}</b>
               ${b.nextDate ? `<span class="badge b-blue" style="margin-left:6px;">下次保养: ${escapeHtml(b.nextDate)}</span>` : ''}
             </div>
-            ${state.cloned ? `<button class="btn btn-red btn-sm" onclick="deleteBike('${b.id}')">删车</button>` : ''}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-blue btn-sm" onclick="openBikeShareModal('${b.id}')">📤 分享本车档案（传输笔记）</button>
+              ${state.cloned ? `<button class="btn btn-red btn-sm" onclick="deleteBike('${b.id}')">删车</button>` : ''}
+            </div>
           </div>
           ${b.caution ? `<div style="margin-top:8px;padding:8px 10px;background:#fff8e6;border:1px solid #f6d58e;border-radius:8px;font-size:12.5px;">⚠️ <b>注意事项：</b>${escapeHtml(b.caution)}</div>` : ''}
 
@@ -336,13 +362,133 @@
       `).join('');
     }
 
-    function openQrModal() {
-      const url = window.location.href;
+    /* 用途 1：分享工具（让别人建自己的库，不含你的个人数据） */
+    function openToolShareModal() {
+      const cleanUrl = window.location.href.split('#')[0].split('?')[0];
+      currentShareUrl = cleanUrl;
+      document.getElementById('qr-modal-title').textContent = '🚀 用途 1：分享工具（让别人建立自己的笔记本/仓库）';
+      document.getElementById('qr-modal-tip').innerHTML =
+        '• <b>零隐私泄露：</b>对方扫这个码打开的是<b>空白公共模板</b>，看不到你手机里的任何修车记录。<br>' +
+        '• <b>两种用法：</b>普通用户点“复制为本地笔记”免注册直接用；同行可点下方去 GitHub 一键 Fork 搭建自己的独立仓库。';
+      document.getElementById('qr-repo-btn').style.display = 'inline-flex';
+      renderQrModal(cleanUrl);
+    }
+
+    /* 用途 2：传输本车笔记（生成单台车专属只读档案二维码） */
+    function openBikeShareModal(bikeId) {
+      const bike = state.bikes.find((b) => b.id === bikeId);
+      if (!bike) return;
+      const compact = {
+        t: bike.title,
+        n: bike.nextDate || '',
+        c: bike.caution || '',
+        r: (bike.records || []).slice(0, 6).map((rec) => ({
+          d: rec.date,
+          m: rec.mileage || '',
+          g: rec.tags || [],
+          x: (rec.text || '').slice(0, 140)
+        }))
+      };
+      const cleanBase = window.location.href.split('#')[0].split('?')[0];
+      const shareUrl = `${cleanBase}#card=${b64UrlEncode(compact)}`;
+      currentShareUrl = shareUrl;
+      document.getElementById('qr-modal-title').textContent = `📤 用途 2：传输【${bike.title}】专属档案`;
+      document.getElementById('qr-modal-tip').innerHTML =
+        '• <b>扫码直看车况：</b>客户或其他修车师傅扫码后，直接进入<b>只读卡片</b>查看该车特点、注意事项、下次保养和最近记录（不含照片）。<br>' +
+        '• <b>提示：</b>静态版内容直接编码在链接里，如果更新了记录需重新生成一次码；需要“贴一次旧码永不换码 + 现场高清照片”，请使用服务端带锁版。';
+      document.getElementById('qr-repo-btn').style.display = 'none';
+      renderQrModal(shareUrl);
+    }
+
+    function renderQrModal(url) {
       document.getElementById('qr-link').textContent = url;
       const box = document.getElementById('qr-box');
       box.innerHTML = '';
-      if (typeof QRCode !== 'undefined') new QRCode(box, { text: url, width: 180, height: 180 });
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, { text: url, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.L });
+      }
       document.getElementById('qr-modal').style.display = 'flex';
+    }
+
+    function copyShareUrl() {
+      navigator.clipboard.writeText(currentShareUrl).then(
+        () => alert('链接已复制！可以直接发给微信好友或生成贴纸'),
+        () => alert('请手动长按复制上方链接')
+      );
+    }
+
+    /* 解析 #card=... 单车只读视图 */
+    function checkSharedCardHash() {
+      if (!location.hash.startsWith('#card=')) return false;
+      try {
+        const data = b64UrlDecode(location.hash.slice(6));
+        document.getElementById('main-notebook-view').style.display = 'none';
+        document.getElementById('mode-tag').textContent = '单车只读档案';
+        document.getElementById('mode-tag').className = 'badge b-blue';
+
+        const view = document.getElementById('shared-card-view');
+        view.style.display = 'block';
+        view.innerHTML = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h2 style="margin:0;font-size:18px;">🏍️ ${escapeHtml(data.t || '机车保养档案')}</h2>
+              <span class="badge b-blue">👁 客户 / 技师只读卡片</span>
+            </div>
+            ${data.n ? `<div style="margin-top:8px;"><span class="badge b-green">📅 下次保养日期：${escapeHtml(data.n)}</span></div>` : ''}
+            ${data.c ? `<div style="margin-top:10px;padding:10px 12px;background:#fff8e6;border:1px solid #f6d58e;border-radius:8px;font-size:13px;">⚠️ <b>注意事项与车辆特点：</b><br>${escapeHtml(data.c)}</div>` : ''}
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">📋 最近维修保养记录 (${(data.r || []).length} 条)</h3>
+            ${(data.r || []).map((r) => `
+              <div style="border-top:1px solid var(--border);padding:10px 0;">
+                <div style="font-size:12px;color:var(--muted);">📅 ${escapeHtml(r.d)} ${r.m ? `· 🛣️ ${escapeHtml(r.m)}` : ''}</div>
+                <div style="margin:5px 0;display:flex;flex-wrap:wrap;gap:4px;">
+                  ${(r.g || []).map((t) => `<span class="badge b-blue">✓ ${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <div style="font-size:13.5px;white-space:pre-wrap;">${escapeHtml(r.x)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+            <span style="font-size:12.5px;color:var(--muted);">想要把这台车保存进自己的手机笔记本，或自己建一个工具？</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-green btn-sm" onclick='importSharedBike(${JSON.stringify(data).replace(/'/g, "&#39;")})'>📥 存进我的本地笔记</button>
+              <button class="btn btn-blue btn-sm" onclick="goBlankHome()">🚀 我也要用空白笔记本</button>
+            </div>
+          </div>
+        `;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function importSharedBike(data) {
+      const saved = await loadState();
+      if (saved && saved.bikes) state = saved;
+      state.cloned = true;
+      state.bikes.unshift({
+        id: 'b-' + Date.now(),
+        title: data.t || '导入车辆',
+        nextDate: data.n || '',
+        caution: data.c || '',
+        records: (data.r || []).map((r, idx) => ({
+          id: 'r-' + Date.now() + '-' + idx,
+          date: r.d || '',
+          mileage: r.m || '',
+          tags: r.g || [],
+          text: r.x || '',
+          img: ''
+        }))
+      });
+      await saveState();
+      location.hash = '';
+      location.reload();
+    }
+
+    function goBlankHome() {
+      location.hash = '';
+      location.reload();
     }
 
     function openSyncModal() {
@@ -398,7 +544,9 @@
       } catch (_) {}
 
       const bytes = new TextEncoder().encode(JSON.stringify(state, null, 2));
-      const b64 = btoa(String.fromCharCode(...bytes));
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      const b64 = btoa(bin);
       const putRes = await fetch(apiUrl, {
         method: 'PUT',
         headers: { ...headers, 'Content-Type': 'application/json' },
@@ -413,6 +561,7 @@
     }
 
     (async () => {
+      if (checkSharedCardHash()) return;
       const saved = await loadState();
       if (saved && saved.bikes) state = saved;
       updateModeUi();

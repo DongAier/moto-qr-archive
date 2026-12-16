@@ -479,6 +479,33 @@ DEVICE_HTML = """<!DOCTYPE html><html><head>""" + COMMON_HEAD + """
       </form>
     </div>
 
+    <div class="card">
+      <h3>📤 分享与二维码（区分两种用途）</h3>
+      <div class="grid-2">
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🏷️ 用途 1：传输本车笔记（贴车二维码）</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            客户或外店修车师傅扫此码，直接只读查看本车图文档案；后续你每次更新保养，贴纸二维码永久有效无需重换。
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+            <div id="device-qr-box" style="background:#fff;padding:6px;border:1px solid #ddd;border-radius:8px;"></div>
+            <div style="flex:1;min-width:140px;font-size:11.5px;">
+              <div id="device-share-url" style="word-break:break-all;color:var(--blue);margin-bottom:6px;"></div>
+              <button class="btn btn-blue btn-sm" type="button" onclick="copyDeviceShareUrl()">📋 复制本车档案链接</button>
+            </div>
+          </div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px;">🚀 用途 2：让同行建立自己的仓库</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+            如果其他修车师傅也想要同款工具，把开源仓库发给他一键 Fork 自建或使用免注册静态版，<b>绝对不会带出你的客户资料</b>。
+          </div>
+          <div style="font-size:12px;word-break:break-all;color:var(--blue);margin-bottom:8px;">https://github.com/DongAier/moto-qr-archive</div>
+          <a class="btn btn-gray btn-sm" href="https://github.com/DongAier/moto-qr-archive" target="_blank">打开 GitHub 开源仓库 →</a>
+        </div>
+      </div>
+    </div>
+
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a class="btn btn-gray btn-sm" href="{{ url_for('admin_panel') }}">← 返回车行总台</a>
@@ -508,6 +535,24 @@ function toggleEditBox(id) {
   const el = document.getElementById(id);
   el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
 }
+function copyDeviceShareUrl() {
+  const url = window.location.href.split('#')[0];
+  navigator.clipboard.writeText(url).then(
+    () => alert('本车只读档案链接已复制！不含管理密码'),
+    () => alert('请手动复制地址栏链接')
+  );
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const qrBox = document.getElementById('device-qr-box');
+  const urlEl = document.getElementById('device-share-url');
+  if (qrBox && urlEl) {
+    const cleanUrl = window.location.href.split('#')[0];
+    urlEl.textContent = cleanUrl;
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(qrBox, { text: cleanUrl, width: 120, height: 120 });
+    }
+  }
+});
 </script>
 </body></html>"""
 
